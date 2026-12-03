@@ -1,0 +1,130 @@
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+
+local player = Players.LocalPlayer
+
+local gui = Instance.new("ScreenGui")
+gui.Name = "TeleportPlatformGUI"
+gui.ResetOnSpawn = false
+gui.Parent = game:GetService("CoreGui")
+
+local frame = Instance.new("Frame")
+frame.Size = UDim2.new(0, 220, 0, 285)
+frame.Position = UDim2.new(0.5, -110, 0.5, -142)
+frame.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
+frame.Active = true
+frame.Draggable = true
+frame.Parent = gui
+
+local title = Instance.new("TextLabel")
+title.Size = UDim2.new(1, 0, 0, 35)
+title.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+title.Text = "Fishy"
+title.TextColor3 = Color3.new(1, 1, 1)
+title.Parent = frame
+
+local function createButton(name, position, callback)
+    local button = Instance.new("TextButton")
+    button.Size = UDim2.new(0, 190, 0, 35)
+    button.Position = position
+    button.BackgroundColor3 = Color3.fromRGB(55, 55, 55)
+    button.TextColor3 = Color3.new(1, 1, 1)
+    button.Text = name
+    button.Parent = frame
+    button.MouseButton1Click:Connect(callback)
+    return button
+end
+
+local function getRoot()
+    local character = player.Character
+    return character and character:FindFirstChild("HumanoidRootPart")
+end
+
+-- DISTANCE INPUT
+local distanceBox = Instance.new("TextBox")
+distanceBox.Size = UDim2.new(0, 190, 0, 30)
+distanceBox.Position = UDim2.new(0, 15, 0, 45)
+distanceBox.BackgroundColor3 = Color3.fromRGB(45, 45, 45)
+distanceBox.TextColor3 = Color3.new(1, 1, 1)
+distanceBox.PlaceholderText = "Jarak TP (studs)"
+distanceBox.Text = "50"
+distanceBox.Parent = frame
+
+createButton("TP UP", UDim2.new(0, 15, 0, 85), function()
+    local root = getRoot()
+    local distance = tonumber(distanceBox.Text)
+
+    if root and distance and distance > 0 then
+        root.CFrame = root.CFrame + Vector3.new(0, distance, 0)
+    end
+end)
+
+createButton("TP DOWN", UDim2.new(0, 15, 0, 125), function()
+    local root = getRoot()
+    local distance = tonumber(distanceBox.Text)
+
+    if root and distance and distance > 0 then
+        root.CFrame = root.CFrame - Vector3.new(0, distance, 0)
+    end
+end)
+
+-- INVISIBLE PLATFORM
+local platform
+local platformConnection
+local platformEnabled = false
+
+local function enablePlatform()
+    local root = getRoot()
+    if not root then return end
+
+    platform = Instance.new("Part")
+    platform.Name = "InvisiblePlatform"
+    platform.Size = Vector3.new(12, 1, 12)
+    platform.Transparency = 1
+    platform.Anchored = true
+    platform.CanCollide = true
+    platform.Parent = workspace
+
+    platformConnection = RunService.Heartbeat:Connect(function()
+        root = getRoot()
+
+        if root and platform then
+            platform.CFrame = CFrame.new(
+                root.Position.X,
+                root.Position.Y - 4,
+                root.Position.Z
+            )
+        end
+    end)
+end
+
+local function disablePlatform()
+    if platformConnection then
+        platformConnection:Disconnect()
+        platformConnection = nil
+    end
+
+    if platform then
+        platform:Destroy()
+        platform = nil
+    end
+end
+
+local platformButton
+
+platformButton = createButton("PLATFORM: OFF", UDim2.new(0, 15, 0, 165), function()
+    platformEnabled = not platformEnabled
+
+    if platformEnabled then
+        enablePlatform()
+    else
+        disablePlatform()
+    end
+
+    platformButton.Text = platformEnabled and "PLATFORM: ON" or "PLATFORM: OFF"
+end)
+
+createButton("CLOSE GUI", UDim2.new(0, 15, 0, 210), function()
+    disablePlatform()
+    gui:Destroy()
+end)

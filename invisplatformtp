@@ -1,5 +1,4 @@
 -- TP + INVISIBLE PLATFORM GUI
--- Executor LocalScript
 
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -7,7 +6,6 @@ local CoreGui = game:GetService("CoreGui")
 
 local player = Players.LocalPlayer
 
--- Cleanup versi sebelumnya
 if _G.TPPlatformCleanup then
     _G.TPPlatformCleanup()
 end
@@ -28,10 +26,9 @@ frame.Parent = gui
 local title = Instance.new("TextLabel")
 title.Size = UDim2.new(1, 0, 0, 35)
 title.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
-title.Text = "Teleport + Invis Platform by fishnamedkay"
+title.Text = "tp+invis platform
+by fishnamedkay"
 title.TextColor3 = Color3.new(1, 1, 1)
-title.Font = Enum.Font.GothamBold
-title.TextSize = 14
 title.Parent = frame
 
 local function createButton(name, position, callback)
@@ -40,8 +37,6 @@ local function createButton(name, position, callback)
     button.Position = position
     button.BackgroundColor3 = Color3.fromRGB(55, 55, 55)
     button.TextColor3 = Color3.new(1, 1, 1)
-    button.Font = Enum.Font.Gotham
-    button.TextSize = 13
     button.Text = name
     button.Parent = frame
     button.MouseButton1Click:Connect(callback)
@@ -53,64 +48,53 @@ local function getRoot()
     return character and character:FindFirstChild("HumanoidRootPart")
 end
 
--- JARAK TELEPORT
+-- DISTANCE INPUT
 local distanceBox = Instance.new("TextBox")
 distanceBox.Size = UDim2.new(0, 190, 0, 30)
 distanceBox.Position = UDim2.new(0, 15, 0, 45)
 distanceBox.BackgroundColor3 = Color3.fromRGB(45, 45, 45)
 distanceBox.TextColor3 = Color3.new(1, 1, 1)
-distanceBox.PlaceholderText = "range(studs)"
+distanceBox.PlaceholderText = "(studs)"
 distanceBox.Text = "50"
-distanceBox.Font = Enum.Font.Gotham
-distanceBox.TextSize = 13
 distanceBox.ClearTextOnFocus = false
 distanceBox.Parent = frame
 
-createButton("TP UP", UDim2.new(0, 15, 0, 85), function()
-    local root = getRoot()
-    local distance = tonumber(distanceBox.Text)
-
-    if root and distance and distance > 0 then
-        root.CFrame = root.CFrame + Vector3.new(0, distance, 0)
-    end
-end)
-
-createButton("TP DOWN", UDim2.new(0, 15, 0, 125), function()
-    local root = getRoot()
-    local distance = tonumber(distanceBox.Text)
-
-    if root and distance and distance > 0 then
-        root.CFrame = root.CFrame - Vector3.new(0, distance, 0)
-    end
-end)
-
--- INVISIBLE PLATFORM
+-- PLATFORM
 local platform
 local platformConnection
 local platformEnabled = false
+
+local PLATFORM_OPACITY = 0.75
+local PLATFORM_OFFSET = 4
+local platformY
 
 local function enablePlatform()
     local root = getRoot()
     if not root then return end
 
+    platformY = root.Position.Y - PLATFORM_OFFSET
+
     platform = Instance.new("Part")
     platform.Name = "InvisiblePlatform"
     platform.Size = Vector3.new(12, 1, 12)
-    platform.Transparency = 1
+    platform.Transparency = PLATFORM_OPACITY
+    platform.Color = Color3.fromRGB(150, 150, 150)
+    platform.Material = Enum.Material.SmoothPlastic
     platform.Anchored = true
     platform.CanCollide = true
-    platform.CanTouch = false
-    platform.CanQuery = false
     platform.Parent = workspace
 
     platformConnection = RunService.Heartbeat:Connect(function()
         local currentRoot = getRoot()
 
         if currentRoot and platform then
-            platform.CFrame = CFrame.new(
-                currentRoot.Position.X,
-                currentRoot.Position.Y - 4,
-                currentRoot.Position.Z
+            local pos = currentRoot.Position
+
+            -- X/Z follow player, Y stays fixed
+            platform.Position = Vector3.new(
+                pos.X,
+                platformY,
+                pos.Z
             )
         end
     end)
@@ -127,6 +111,31 @@ local function disablePlatform()
         platform = nil
     end
 end
+
+-- TELEPORT
+local function teleport(offset)
+    local root = getRoot()
+    local distance = tonumber(distanceBox.Text)
+
+    if root and distance and distance > 0 then
+        local yChange = offset * distance
+
+        root.CFrame = root.CFrame + Vector3.new(0, yChange, 0)
+
+        -- Platform Y ikut berubah hanya ketika TP
+        if platformEnabled and platform then
+            platformY = platformY + yChange
+        end
+    end
+end
+
+createButton("TP UP", UDim2.new(0, 15, 0, 85), function()
+    teleport(1)
+end)
+
+createButton("TP DOWN", UDim2.new(0, 15, 0, 125), function()
+    teleport(-1)
+end)
 
 local platformButton
 
@@ -148,13 +157,14 @@ platformButton = createButton(
     end
 )
 
-createButton("CLOSE GUI", UDim2.new(0, 15, 0, 210), function()
+createButton("UNLOAD/DELETE GUI", UDim2.new(0, 15, 0, 210), function()
+    platformEnabled = false
     disablePlatform()
     gui:Destroy()
 end)
 
--- CLEANUP GLOBAL
 _G.TPPlatformCleanup = function()
+    platformEnabled = false
     disablePlatform()
 
     if gui then

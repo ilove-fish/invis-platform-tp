@@ -1,12 +1,21 @@
+-- TP + INVISIBLE PLATFORM GUI
+-- Executor LocalScript
+
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
+local CoreGui = game:GetService("CoreGui")
 
 local player = Players.LocalPlayer
+
+-- Cleanup versi sebelumnya
+if _G.TPPlatformCleanup then
+    _G.TPPlatformCleanup()
+end
 
 local gui = Instance.new("ScreenGui")
 gui.Name = "TeleportPlatformGUI"
 gui.ResetOnSpawn = false
-gui.Parent = game:GetService("CoreGui")
+gui.Parent = CoreGui
 
 local frame = Instance.new("Frame")
 frame.Size = UDim2.new(0, 220, 0, 285)
@@ -19,8 +28,10 @@ frame.Parent = gui
 local title = Instance.new("TextLabel")
 title.Size = UDim2.new(1, 0, 0, 35)
 title.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
-title.Text = "Fishy"
+title.Text = "Teleport + Invis Platform by fishnamedkay"
 title.TextColor3 = Color3.new(1, 1, 1)
+title.Font = Enum.Font.GothamBold
+title.TextSize = 14
 title.Parent = frame
 
 local function createButton(name, position, callback)
@@ -29,6 +40,8 @@ local function createButton(name, position, callback)
     button.Position = position
     button.BackgroundColor3 = Color3.fromRGB(55, 55, 55)
     button.TextColor3 = Color3.new(1, 1, 1)
+    button.Font = Enum.Font.Gotham
+    button.TextSize = 13
     button.Text = name
     button.Parent = frame
     button.MouseButton1Click:Connect(callback)
@@ -40,14 +53,17 @@ local function getRoot()
     return character and character:FindFirstChild("HumanoidRootPart")
 end
 
--- DISTANCE INPUT
+-- JARAK TELEPORT
 local distanceBox = Instance.new("TextBox")
 distanceBox.Size = UDim2.new(0, 190, 0, 30)
 distanceBox.Position = UDim2.new(0, 15, 0, 45)
 distanceBox.BackgroundColor3 = Color3.fromRGB(45, 45, 45)
 distanceBox.TextColor3 = Color3.new(1, 1, 1)
-distanceBox.PlaceholderText = "Jarak TP (studs)"
+distanceBox.PlaceholderText = "range(studs)"
 distanceBox.Text = "50"
+distanceBox.Font = Enum.Font.Gotham
+distanceBox.TextSize = 13
+distanceBox.ClearTextOnFocus = false
 distanceBox.Parent = frame
 
 createButton("TP UP", UDim2.new(0, 15, 0, 85), function()
@@ -83,16 +99,18 @@ local function enablePlatform()
     platform.Transparency = 1
     platform.Anchored = true
     platform.CanCollide = true
+    platform.CanTouch = false
+    platform.CanQuery = false
     platform.Parent = workspace
 
     platformConnection = RunService.Heartbeat:Connect(function()
-        root = getRoot()
+        local currentRoot = getRoot()
 
-        if root and platform then
+        if currentRoot and platform then
             platform.CFrame = CFrame.new(
-                root.Position.X,
-                root.Position.Y - 4,
-                root.Position.Z
+                currentRoot.Position.X,
+                currentRoot.Position.Y - 4,
+                currentRoot.Position.Z
             )
         end
     end)
@@ -112,19 +130,34 @@ end
 
 local platformButton
 
-platformButton = createButton("PLATFORM: OFF", UDim2.new(0, 15, 0, 165), function()
-    platformEnabled = not platformEnabled
+platformButton = createButton(
+    "PLATFORM: OFF",
+    UDim2.new(0, 15, 0, 165),
+    function()
+        platformEnabled = not platformEnabled
 
-    if platformEnabled then
-        enablePlatform()
-    else
-        disablePlatform()
+        if platformEnabled then
+            enablePlatform()
+        else
+            disablePlatform()
+        end
+
+        platformButton.Text = platformEnabled
+            and "PLATFORM: ON"
+            or "PLATFORM: OFF"
     end
-
-    platformButton.Text = platformEnabled and "PLATFORM: ON" or "PLATFORM: OFF"
-end)
+)
 
 createButton("CLOSE GUI", UDim2.new(0, 15, 0, 210), function()
     disablePlatform()
     gui:Destroy()
 end)
+
+-- CLEANUP GLOBAL
+_G.TPPlatformCleanup = function()
+    disablePlatform()
+
+    if gui then
+        gui:Destroy()
+    end
+end
